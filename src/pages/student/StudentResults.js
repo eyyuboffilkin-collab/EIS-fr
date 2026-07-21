@@ -4,14 +4,24 @@ import Layout from '../../components/Layout';
 
 export default function StudentResults() {
   const [results, setResults] = useState([]);
+  const [error, setError] = useState('');
 
   useEffect(() => { load(); }, []);
-  const load = async () => { const res = await getMyResults(); setResults(res.data); };
+
+  const load = async () => {
+    try {
+      const res = await getMyResults();
+      setResults(res.data);
+    } catch (e) {
+      setError(e.response?.data?.message || 'Nəticələr yüklənmədi.');
+    }
+  };
 
   return (
     <Layout>
       <h1 style={{ margin: '0 0 24px', fontSize: 24, fontWeight: 700 }}>Nəticələrim</h1>
-      {results.length === 0 && <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', padding: 40, textAlign: 'center', color: '#94a3b8' }}>Hələ heç bir imtahana qatılmamısınız</div>}
+      {error && <div style={errBox}>{error}</div>}
+      {results.length === 0 && !error && <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', padding: 40, textAlign: 'center', color: '#94a3b8' }}>Hələ heç bir imtahana qatılmamısınız</div>}
       {results.map(r => (
         <div key={r.id} style={{ background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', padding: 20, marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
@@ -29,3 +39,5 @@ export default function StudentResults() {
     </Layout>
   );
 }
+
+const errBox = { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: 14 };
