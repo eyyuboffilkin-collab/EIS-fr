@@ -12,6 +12,8 @@ export default function Users() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'STUDENT' });
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => { load(); }, []);
 
@@ -33,7 +35,16 @@ export default function Users() {
 
   const remove = async (id) => {
     if (!window.confirm('Silmək istəyirsiniz?')) return;
-    await deleteUser(id); load();
+    setListError('');
+    setDeletingId(id);
+    try {
+      await deleteUser(id);
+      load();
+    } catch (e) {
+      setListError(e.response?.data?.message || 'İstifadəçi silinmədi, naməlum xəta baş verdi.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -42,6 +53,14 @@ export default function Users() {
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>İstifadəçilər</h1>
         <button onClick={openCreate} style={{ padding: '8px 16px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontWeight: 600 }}>+ Yeni</button>
       </div>
+
+      {listError && (
+        <div style={{ ...errBox, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{listError}</span>
+          <button onClick={() => setListError('')} style={{ ...closeBtn, color: '#dc2626' }}>✕</button>
+        </div>
+      )}
+
       <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -57,7 +76,13 @@ export default function Users() {
                 <td style={td}><span style={{ background: roleColors[u.role] + '20', color: roleColors[u.role], padding: '2px 10px', borderRadius: 999, fontSize: 12, fontWeight: 600 }}>{roleLabels[u.role]}</span></td>
                 <td style={{ ...td, textAlign: 'right' }}>
                   <button onClick={() => openEdit(u)} style={btnOutline}>Düzəliş</button>
-                  <button onClick={() => remove(u.id)} style={{ ...btnOutline, color: '#dc2626', borderColor: '#dc2626', marginLeft: 8 }}>Sil</button>
+                  <button
+                    onClick={() => remove(u.id)}
+                    disabled={deletingId === u.id}
+                    style={{ ...btnOutline, color: '#dc2626', borderColor: '#dc2626', marginLeft: 8, opacity: deletingId === u.id ? 0.6 : 1 }}
+                  >
+                    {deletingId === u.id ? 'Silinir...' : 'Sil'}
+                  </button>
                 </td>
               </tr>
             ))}

@@ -8,6 +8,8 @@ export default function Questions() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ text: '', type: 'TEST', difficulty: 'EASY', optionA: '', optionB: '', optionC: '', optionD: '', correctOption: 'A' });
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
 
   useEffect(() => { load(); }, []);
   const load = async () => { const res = await getQuestions(); setQuestions(res.data); };
@@ -34,7 +36,16 @@ export default function Questions() {
 
   const remove = async (id) => {
     if (!window.confirm('Silmək istəyirsiniz?')) return;
-    await deleteQuestion(id); load();
+    setListError('');
+    setDeletingId(id);
+    try {
+      await deleteQuestion(id);
+      load();
+    } catch (e) {
+      setListError(e.response?.data?.message || 'Sual silinmədi, naməlum xəta baş verdi.');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const diffColors = { EASY: '#15803d', MEDIUM: '#a16207', HARD: '#b91c1c' };
@@ -46,6 +57,14 @@ export default function Questions() {
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>Suallar</h1>
         <button onClick={openCreate} style={btnPrimary}>+ Yeni sual</button>
       </div>
+
+      {listError && (
+        <div style={{ ...errBox, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>{listError}</span>
+          <button onClick={() => setListError('')} style={{ ...closeBtn, color: '#dc2626' }}>✕</button>
+        </div>
+      )}
+
       <div style={{ background: '#fff', borderRadius: 12, border: '1px solid #e2e8f0', overflow: 'hidden' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -67,7 +86,13 @@ export default function Questions() {
                 <td style={{ ...td, color: diffColors[q.difficulty], fontWeight: 600 }}>{diffLabels[q.difficulty]}</td>
                 <td style={{ ...td, textAlign: 'right' }}>
                   <button onClick={() => openEdit(q)} style={btnOutline}>Düzəliş</button>
-                  <button onClick={() => remove(q.id)} style={{ ...btnOutline, color: '#dc2626', borderColor: '#dc2626', marginLeft: 8 }}>Sil</button>
+                  <button
+                    onClick={() => remove(q.id)}
+                    disabled={deletingId === q.id}
+                    style={{ ...btnOutline, color: '#dc2626', borderColor: '#dc2626', marginLeft: 8, opacity: deletingId === q.id ? 0.6 : 1 }}
+                  >
+                    {deletingId === q.id ? 'Silinir...' : 'Sil'}
+                  </button>
                 </td>
               </tr>
             ))}
@@ -144,7 +169,7 @@ const modalHead = { display: 'flex', alignItems: 'center', justifyContent: 'spac
 const closeBtn = { background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#94a3b8' };
 const lbl = { display: 'block', marginBottom: 6, fontWeight: 600, fontSize: 14, color: '#374151' };
 const inp = { width: '100%', padding: '9px 12px', border: '1.5px solid #e5e7eb', borderRadius: 8, fontSize: 14, boxSizing: 'border-box' };
-const errBox = { background: '#fef2f2', border: '1px solid'}
+const errBox = { background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 14px', borderRadius: 8, marginBottom: 16, fontSize: 14 };
 const btnPrimary = {
   background: '#2563eb',
   color: '#fff',
